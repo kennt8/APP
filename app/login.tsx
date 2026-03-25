@@ -3,6 +3,8 @@ import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { Controller, useForm } from "react-hook-form";
 import { useRouter } from "expo-router";
 import { useAuth } from "./auth/AuthContext";
+import { useAppTheme } from "./theme/useAppTheme";
+import { ThemeToggle } from "./components/ThemeToggle";
 
 type LoginFormValues = {
   email: string;
@@ -12,6 +14,7 @@ type LoginFormValues = {
 export default function LoginScreen() {
   const router = useRouter();
   const { login } = useAuth();
+  const { colors } = useAppTheme();
 
   const {
     control,
@@ -33,12 +36,25 @@ export default function LoginScreen() {
   });
 
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, justifyContent: "center" }}>
-      <View style={{ gap: 12 }}>
-        <Text style={{ fontSize: 26, fontWeight: "700" }}>Login</Text>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, justifyContent: "center" }}>
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            borderWidth: 1,
+            borderRadius: 18,
+            padding: 16,
+            gap: 12,
+          }}
+        >
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ fontSize: 26, fontWeight: "800", color: colors.text }}>Login</Text>
+            <ThemeToggle />
+          </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={{ fontWeight: "600" }}>Email</Text>
+          <Text style={{ fontWeight: "600", color: colors.text }}>Email</Text>
           <Controller
             control={control}
             name="email"
@@ -55,21 +71,24 @@ export default function LoginScreen() {
                 keyboardType="email-address"
                 onChangeText={onChange}
                 value={value}
-                placeholder="you@example.com"
+                placeholder="enter your email"
                 style={{
+                  backgroundColor: colors.inputBg,
                   borderWidth: 1,
-                  borderColor: "#ccc",
-                  borderRadius: 8,
+                  borderColor: colors.border,
+                  borderRadius: 12,
                   padding: 12,
+                  color: colors.text,
                 }}
+                placeholderTextColor={colors.muted}
               />
             )}
           />
-          {!!errors.email?.message && <Text style={{ color: "crimson" }}>{errors.email.message}</Text>}
+          {!!errors.email?.message && <Text style={{ color: colors.danger }}>{errors.email.message}</Text>}
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={{ fontWeight: "600" }}>Password</Text>
+          <Text style={{ fontWeight: "600", color: colors.text }}>Password</Text>
           <Controller
             control={control}
             name="password"
@@ -82,41 +101,47 @@ export default function LoginScreen() {
                 secureTextEntry
                 onChangeText={onChange}
                 value={value}
-                placeholder="••••••"
+                placeholder="enter your password"
                 style={{
+                  backgroundColor: colors.inputBg,
                   borderWidth: 1,
-                  borderColor: "#ccc",
-                  borderRadius: 8,
+                  borderColor: colors.border,
+                  borderRadius: 12,
                   padding: 12,
+                  color: colors.text,
                 }}
+                placeholderTextColor={colors.muted}
               />
             )}
           />
-          {!!errors.password?.message && <Text style={{ color: "crimson" }}>{errors.password.message}</Text>}
+          {!!errors.password?.message && <Text style={{ color: colors.danger }}>{errors.password.message}</Text>}
         </View>
 
         <Pressable
           onPress={onSubmit}
           disabled={isSubmitting}
           style={{
-            backgroundColor: isSubmitting ? "#999" : "#111",
+            backgroundColor: isSubmitting ? (colors.muted as string) : colors.primary,
             paddingVertical: 14,
             borderRadius: 10,
             alignItems: "center",
             marginTop: 8,
           }}
         >
-          <Text style={{ color: "white", fontWeight: "700" }}>{isSubmitting ? "Signing in..." : "Sign In"}</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: "800" }}>
+            {isSubmitting ? "Signing in..." : "Sign In"}
+          </Text>
         </Pressable>
 
         <View style={{ flexDirection: "row", justifyContent: "center", paddingTop: 8 }}>
-          <Text>New here? </Text>
+          <Text style={{ color: colors.muted }}>New here? </Text>
           <Pressable onPress={() => router.push("/register" as any)}>
-            <Text style={{ color: "#2563eb", fontWeight: "700" }}>Create an account</Text>
+            <Text style={{ color: colors.primary, fontWeight: "800" }}>Create an account</Text>
           </Pressable>
         </View>
-      </View>
-    </ScrollView>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
