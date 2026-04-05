@@ -1,128 +1,129 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import auth, { FirebaseAuthTypes } from "@react-native-firebase/auth";
+import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 
+// ─── Google Sign-In config ────────────────────────────────────────────────────
+GoogleSignin.configure({
+  // Web client ID from google-services.json / GoogleService-Info.plist (type 3)
+  webClientId: "521610072575-4bcktkmfcp1p46bof627oconpisiovss.apps.googleusercontent.com",
+});
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 export type Profile = {
   photoUrl: string;
   firstName: string;
   lastName: string;
-  homepageRedirect: string; // where we should redirect after login/setup
-};
-
-type UserRecord = {
-  email: string;
-  password: string;
-  profile?: Profile;
+  homepageRedirect: string;
 };
 
 type AuthContextValue = {
   currentUserEmail: string | null;
-  pendingSetupEmail: string | null;
+  firebaseUser: FirebaseAuthTypes.User | null;
   profile: Profile | null;
-
-  register: (email: string, password: string) => void;
-  login: (email: string, password: string) => string; // redirect path
-  completeSetup: (profile: Profile) => string; // redirect path
-  logout: () => void;
+  pendingSetupEmail: string | null;
+  login: (email: string, password: string) => Promise<string>;
+  loginWithGoogle: () => Promise<{ redirectPath: string; needsSetup: boolean }>;
+  register: (email: string, password: string) => Promise<void>;
+  completeSetup: (profile: Profile) => string;
+  logout: () => Promise<void>;
 };
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-function normalizeEmail(email: string) {
-  return email.trim().toLowerCase();
-}
-
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [users, setUsers] = useState<Record<string, UserRecord>>({});
-  const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
-  const [pendingSetupEmail, setPendingSetupEmail] = useState<string | null>(null);
-
-  const profile = useMemo(() => {
-    if (!currentUserEmail) return null;
-    return users[currentUserEmail]?.profile ?? null;
-  }, [currentUserEmail, users]);
-
-  const register = useCallback((email: string, password: string) => {
-    const normalized = normalizeEmail(email);
-    setUsers((prev) => {
-      if (prev[normalized]) {
-        throw new Error("An account with this email already exists.");
-      }
-      return {
-        ...prev,
-        [normalized]: { email: normalized, password },
-      };
-    });
-    setPendingSetupEmail(normalized);
-    setCurrentUserEmail(null); // go through setup first
-  }, []);
-
-  const login = useCallback(
-    (email: string, password: string) => {
-      const normalized = normalizeEmail(email);
-      const user = users[normalized];
-      if (!user) throw new Error("No account found for this email.");
-      if (user.password !== password) throw new Error("Incorrect password.");
-
-      if (!user.profile) {
-        // Without persistence, an in-memory user should have a profile only if setup was completed in this session.
-        setPendingSetupEmail(normalized);
-        setCurrentUserEmail(null);
-        return "/";
-      }
-
-      setCurrentUserEmail(normalized);
-      setPendingSetupEmail(null);
-      return user.profile.homepageRedirect || "/";
-    },
-    [users]
-  );
-
-  const completeSetup = useCallback((nextProfile: Profile) => {
-    const emailToSetup = pendingSetupEmail;
-    if (!emailToSetup) {
-      throw new Error("No setup session found. Please register first.");
-    }
-
-    setUsers((prev) => {
-      const user = prev[emailToSetup];
-      if (!user) throw new Error("Account no longer exists. Please register again.");
-      return {
-        ...prev,
-        [emailToSetup]: {
-          ...user,
-          profile: nextProfile,
-        },
-      };
-    });
-
-    setCurrentUserEmail(emailToSetup);
-    setPendingSetupEmail(null);
-    return nextProfile.homepageRedirect || "/";
-  }, [pendingSetupEmail]);
-
-  const logout = useCallback(() => {
-    setCurrentUserEmail(null);
-    setPendingSetupEmail(null);
-  }, []);
-
-  const value = useMemo<AuthContextValue>(
-    () => ({
-      currentUserEmail,
-      pendingSetupEmail,
-      profile,
-      register,
-      login,
-      completeSetup,
-      logout,
-    }),
-    [completeSetup, currentUserEmail, login, pendingSetupEmail, profile, register, logout]
-  );
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
+// ─── Context ──────────────────────────────────────────────────────────────────
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within an AuthProvider.");
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }
 
+// ─── Provider ────────────────────────────────────────────────────────────────
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseAuthTypes.User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [pendingSetupEmail, setPendingSetupEmail] = useState<string | null>(null);
+  const [initialising, setInitialising] = useState(true);
+
+  // Listen to Firebase auth state
+  useEffect(() => {
+    const unsubscribe = auth().onAuthStateChanged((user) => {
+      setFirebaseUser(user);
+      if (initialising) setInitialising(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  // ── Email/password login ──────────────────────────────────────────────────
+  const login = async (email: string, password: string): Promise<string> => {
+    await auth().signInWithEmailAndPassword(email, password);
+    // Profile would normally be fetched from Firestore here.
+    // For now we return "/" – swap for your Firestore fetch logic.
+    return "/";
+  };
+
+  // ── Google login ─────────────────────────────────────────────────────────
+  const loginWithGoogle = async (): Promise<{ redirectPath: string; needsSetup: boolean }> => {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    const signInResult = await GoogleSignin.signIn();
+
+    // Build Firebase credential
+    const idToken = signInResult.data?.idToken ?? (signInResult as any).idToken;
+    if (!idToken) throw new Error("Google Sign-In did not return an ID token.");
+
+    const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+    const result = await auth().signInWithCredential(googleCredential);
+
+    const isNew = result.additionalUserInfo?.isNewUser ?? false;
+
+    if (isNew) {
+      // New Google user → send to setup
+      setPendingSetupEmail(result.user.email ?? "");
+      return { redirectPath: "/setup", needsSetup: true };
+    }
+
+    // Returning user – load profile from Firestore here if needed
+    return { redirectPath: "/", needsSetup: false };
+  };
+
+  // ── Email/password register ───────────────────────────────────────────────
+  const register = async (email: string, password: string): Promise<void> => {
+    await auth().createUserWithEmailAndPassword(email, password);
+    setPendingSetupEmail(email);
+  };
+
+  // ── Complete setup ────────────────────────────────────────────────────────
+  const completeSetup = (nextProfile: Profile): string => {
+    setProfile(nextProfile);
+    setPendingSetupEmail(null);
+    // TODO: persist profile to Firestore here
+    return nextProfile.homepageRedirect || "/";
+  };
+
+  // ── Logout ────────────────────────────────────────────────────────────────
+  const logout = async (): Promise<void> => {
+    await auth().signOut();
+    try { await GoogleSignin.signOut(); } catch { /* not a Google session */ }
+    setProfile(null);
+    setPendingSetupEmail(null);
+  };
+
+  if (initialising) return null; // Or a splash/loading screen
+
+  return (
+    <AuthContext.Provider
+      value={{
+        firebaseUser,
+        currentUserEmail: firebaseUser?.email ?? null,
+        profile,
+        pendingSetupEmail,
+        login,
+        loginWithGoogle,
+        register,
+        completeSetup,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}

@@ -31,7 +31,7 @@ export default function RegisterScreen() {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      register(values.email, values.password);
+      await register(values.email, values.password);
       router.replace("/setup" as any);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Registration failed.";
