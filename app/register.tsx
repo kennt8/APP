@@ -3,6 +3,8 @@ import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { Controller, useForm } from "react-hook-form";
 import { useRouter } from "expo-router";
 import { useAuth } from "./auth/AuthContext";
+import { useAppTheme } from "./theme/useAppTheme";
+import { ThemeToggle } from "./components/ThemeToggle";
 
 type RegisterFormValues = {
   email: string;
@@ -13,6 +15,7 @@ type RegisterFormValues = {
 export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
+  const { colors } = useAppTheme();
 
   const {
     control,
@@ -28,7 +31,7 @@ export default function RegisterScreen() {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      register(values.email, values.password);
+      await register(values.email, values.password);
       router.replace("/setup" as any);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Registration failed.";
@@ -37,12 +40,25 @@ export default function RegisterScreen() {
   });
 
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, justifyContent: "center" }}>
-      <View style={{ gap: 12 }}>
-        <Text style={{ fontSize: 26, fontWeight: "700" }}>Register</Text>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, justifyContent: "center" }}>
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            borderWidth: 1,
+            borderRadius: 18,
+            padding: 16,
+            gap: 12,
+          }}
+        >
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ fontSize: 26, fontWeight: "800", color: colors.text }}>Register</Text>
+            <ThemeToggle />
+          </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={{ fontWeight: "600" }}>Email</Text>
+          <Text style={{ fontWeight: "600", color: colors.text }}>Email</Text>
           <Controller
             control={control}
             name="email"
@@ -59,21 +75,24 @@ export default function RegisterScreen() {
                 keyboardType="email-address"
                 onChangeText={onChange}
                 value={value}
-                placeholder="you@example.com"
+                placeholder="enter your email"
                 style={{
+                  backgroundColor: colors.inputBg,
                   borderWidth: 1,
-                  borderColor: "#ccc",
-                  borderRadius: 8,
+                  borderColor: colors.border,
+                  borderRadius: 12,
                   padding: 12,
+                  color: colors.text,
                 }}
+                placeholderTextColor={colors.muted}
               />
             )}
           />
-          {!!errors.email?.message && <Text style={{ color: "crimson" }}>{errors.email.message}</Text>}
+          {!!errors.email?.message && <Text style={{ color: colors.danger }}>{errors.email.message}</Text>}
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={{ fontWeight: "600" }}>Password</Text>
+          <Text style={{ fontWeight: "600", color: colors.text }}>Password</Text>
           <Controller
             control={control}
             name="password"
@@ -88,19 +107,22 @@ export default function RegisterScreen() {
                 value={value}
                 placeholder="Create a password"
                 style={{
+                  backgroundColor: colors.inputBg,
                   borderWidth: 1,
-                  borderColor: "#ccc",
-                  borderRadius: 8,
+                  borderColor: colors.border,
+                  borderRadius: 12,
                   padding: 12,
+                  color: colors.text,
                 }}
+                placeholderTextColor={colors.muted}
               />
             )}
           />
-          {!!errors.password?.message && <Text style={{ color: "crimson" }}>{errors.password.message}</Text>}
+          {!!errors.password?.message && <Text style={{ color: colors.danger }}>{errors.password.message}</Text>}
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text style={{ fontWeight: "600" }}>Confirm Password</Text>
+          <Text style={{ fontWeight: "600", color: colors.text }}>Confirm Password</Text>
           <Controller
             control={control}
             name="confirmPassword"
@@ -115,16 +137,19 @@ export default function RegisterScreen() {
                 value={value}
                 placeholder="Re-enter password"
                 style={{
+                  backgroundColor: colors.inputBg,
                   borderWidth: 1,
-                  borderColor: "#ccc",
-                  borderRadius: 8,
+                  borderColor: colors.border,
+                  borderRadius: 12,
                   padding: 12,
+                  color: colors.text,
                 }}
+                placeholderTextColor={colors.muted}
               />
             )}
           />
           {!!errors.confirmPassword?.message && (
-            <Text style={{ color: "crimson" }}>{errors.confirmPassword.message}</Text>
+            <Text style={{ color: colors.danger }}>{errors.confirmPassword.message}</Text>
           )}
         </View>
 
@@ -132,24 +157,27 @@ export default function RegisterScreen() {
           onPress={onSubmit}
           disabled={isSubmitting}
           style={{
-            backgroundColor: isSubmitting ? "#999" : "#111",
+            backgroundColor: isSubmitting ? (colors.muted as string) : colors.primary,
             paddingVertical: 14,
             borderRadius: 10,
             alignItems: "center",
             marginTop: 8,
           }}
         >
-          <Text style={{ color: "white", fontWeight: "700" }}>{isSubmitting ? "Creating..." : "Create Account"}</Text>
+          <Text style={{ color: colors.primaryText, fontWeight: "900" }}>
+            {isSubmitting ? "Creating..." : "Create Account"}
+          </Text>
         </Pressable>
 
         <View style={{ flexDirection: "row", justifyContent: "center", paddingTop: 8 }}>
-          <Text>Already have an account? </Text>
+          <Text style={{ color: colors.muted }}>Already have an account? </Text>
           <Pressable onPress={() => router.push("/login" as any)}>
-            <Text style={{ color: "#2563eb", fontWeight: "700" }}>Sign in</Text>
+            <Text style={{ color: colors.primary, fontWeight: "900" }}>Sign in</Text>
           </Pressable>
         </View>
-      </View>
-    </ScrollView>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
