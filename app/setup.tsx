@@ -3,9 +3,9 @@ import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from "reac
 import { Controller, useForm } from "react-hook-form";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { Profile, useAuth } from "./auth/AuthContext";
-import { useAppTheme } from "./theme/useAppTheme";
-import { ThemeToggle } from "./components/ThemeToggle";
+import { Profile, useAuth } from "../src/auth/AuthContext";
+import { useAppTheme } from "../src/theme/useAppTheme";
+import { ThemeToggle } from "../src/components/ThemeToggle";
 
 type SetupFormValues = {
   photoUrl: string;

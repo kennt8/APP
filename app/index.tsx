@@ -1,8 +1,8 @@
 import React from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
-import { useAuth } from "./auth/AuthContext";
+import { useAuth } from "../src/auth/AuthContext";
 import { useRouter } from "expo-router";
-import { useAppTheme } from "./theme/useAppTheme";
+import { useAppTheme } from "../src/theme/useAppTheme";
 import { ThemeToggle } from "./components/ThemeToggle";
 
 export default function Index() {

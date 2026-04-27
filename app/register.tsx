@@ -2,9 +2,9 @@ import React from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Controller, useForm } from "react-hook-form";
 import { useRouter } from "expo-router";
-import { useAuth } from "./auth/AuthContext";
-import { useAppTheme } from "./theme/useAppTheme";
-import { ThemeToggle } from "./components/ThemeToggle";
+import { useAuth } from "../src/auth/AuthContext";
+import { useAppTheme } from "../src/theme/useAppTheme";
+import { ThemeToggle } from "../src/components/ThemeToggle";
 
 type RegisterFormValues = {
   email: string;

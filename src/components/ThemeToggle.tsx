@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { useAppTheme } from "../theme/useAppTheme";
+import { useAppTheme } from "../src/theme/useAppTheme";
 
 export function ThemeToggle() {
   const { mode, toggleTheme, colors } = useAppTheme();

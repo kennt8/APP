@@ -1,9 +1,9 @@
 import React, { useEffect } from "react";
 import { Stack } from "expo-router";
 import { useColorScheme } from "react-native";
-import { AuthProvider } from "./auth/AuthContext";
-import { useThemeStore, type ThemeMode } from "./theme/themeStore";
-
+import { AuthProvider } from "../src/auth/AuthContext";
+import { useThemeStore, type ThemeMode } from "../src/theme/themeStore";
+import "./firebaseConfig";
 function ThemeInitializer({ children }: { children: React.ReactNode }) {
   const scheme = useColorScheme();
   const setSystemModeIfUnset = useThemeStore((s) => s.setSystemModeIfUnset);
